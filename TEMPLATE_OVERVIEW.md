@@ -42,6 +42,8 @@ The images are built from Nod's own Dockerfiles at a pinned release (0.10.8), so
 3. Open the Nod service's public URL and paste the token into the access form.
 4. Follow onboarding and connect a model. A small model such as Claude Haiku or GPT mini is plenty for most errands. Nod shows estimated model costs under Usage.
 
+Since Nod 0.10 the agent uses one browser that keeps your website sign-ins, with a tab for each chat, task and scheduled run. Sign in once in Nod's browser and later tasks reuse it. If you upgrade a server from before 0.10, sign in to websites again.
+
 One Nod server belongs to one person. Anyone holding `NOD_AUTH_TOKEN` has full access to your assistant and your connected accounts, so treat it like a password.
 
 **Connect the desktop app**
