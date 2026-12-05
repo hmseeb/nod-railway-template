@@ -4,7 +4,7 @@
 // Nod's server only ever runs two docker commands (src/providers/docker/command.ts
 // and src/providers/container-browser/index.ts):
 //   docker exec -i --user U --workdir W nod-workspace /usr/bin/python3 -I -u -c ...
-//   docker exec -i --user node nod-browser node /app/bridge.mjs
+//   docker exec -i --user node nod-browser node /app/bridge.mjs [--multiplex]   (--multiplex since 0.10.0)
 // This shim forwards exactly that shape to nod-relay-agent on the matching Railway
 // service and reproduces docker's stdio and exit code. Anything else exits 125.
 // Config comes from $DOCKER_CONFIG/nod-relay.json, because Nod passes the child only

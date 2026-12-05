@@ -55,10 +55,13 @@ function authorize(header) {
     return 'bad command';
   if (mode === 'browser') {
     if (user !== 'node' || (workdir !== undefined && workdir !== '')) return 'browser runs as node only';
-    if (JSON.stringify(cmd) !== JSON.stringify(['node', '/app/bridge.mjs'])) return 'browser runs the bridge only';
+    // Since nod-v0.10.0 the server also starts one persistent bridge (docker-proxy.mjs allows `--multiplex`).
+    const shape = JSON.stringify(cmd);
+    const multiplex = shape === JSON.stringify(['node', '/app/bridge.mjs', '--multiplex']);
+    if (!multiplex && shape !== JSON.stringify(['node', '/app/bridge.mjs'])) return 'browser runs the bridge only';
     return {
       file: testing ? process.execPath : 'node',
-      args: [bridgePath],
+      args: multiplex ? [bridgePath, '--multiplex'] : [bridgePath],
       uid: NODE_UID,
       gid: NODE_GID,
       cwd: testing ? undefined : '/app',

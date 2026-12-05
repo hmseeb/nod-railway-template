@@ -183,6 +183,18 @@ test('browser exec only runs the bridge', async () => {
   assert.equal(bad.stdout.length, 0);
 });
 
+test('browser exec allows the persistent bridge (0.10.x: bridge.mjs --multiplex), nothing else', async () => {
+  // src/providers/container-browser/index.ts launchPersistent; docker-proxy.mjs allows it since nod-v0.10.0.
+  const ok = await docker(['exec', '-i', '--user', 'node', 'nod-browser', 'node', '/app/bridge.mjs', '--multiplex'], {
+    input: 'ping',
+  });
+  assert.equal(ok.code, 0, ok.stderr);
+  assert.equal(ok.stdout.toString(), 'bridge:ping');
+  const bad = await docker(['exec', '-i', '--user', 'node', 'nod-browser', 'node', '/app/bridge.mjs', '--other']);
+  assert.notEqual(bad.code, 0);
+  assert.equal(bad.stdout.length, 0);
+});
+
 test('connected-CLI users must use /var/tmp', async () => {
   const r = await docker([
     'exec', '-i', '--user', '20001:1002', '--workdir', `/workspace/${thread}`, 'nod-workspace', '/bin/pwd',
