@@ -47,14 +47,35 @@ const NODE_UID = 1000;
 const NODE_GID = 1000;
 const threadDir = /^\/workspace\/[0-9a-f-]{36}$/;
 
+// Mirrors upstream allowedBotEnv (deployment/self-host/docker-proxy.mjs, nod-v0.10.12).
+function botEnvironment(env, workdir) {
+  if (!Array.isArray(env) || env.length !== 5 || env.some((value) => typeof value !== 'string')) return null;
+  const match = /^HOME=(\/workspace\/([0-9a-f-]{36})\/bots\/[0-9a-f-]{36}\/\.home)$/.exec(env[0]);
+  if (!match) return null;
+  const [, home, thread] = match;
+  if (workdir !== '/var/tmp' && workdir !== `/workspace/${thread}`) return null;
+  const path = `${home}/.local/bin:/opt/nod-artifacts/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`;
+  if (
+    env[1] !== `NPM_CONFIG_PREFIX=${home}/.local` ||
+    env[2] !== `PIPX_HOME=${home}/.local/pipx` ||
+    env[3] !== `PIPX_BIN_DIR=${home}/.local/bin` ||
+    env[4] !== `PATH=${path}`
+  )
+    return null;
+  return { HOME: home, NPM_CONFIG_PREFIX: `${home}/.local`, PIPX_HOME: `${home}/.local/pipx`, PIPX_BIN_DIR: `${home}/.local/bin`, PATH: path };
+}
+
 function authorize(header) {
   const presented = Buffer.from(typeof header.token === 'string' ? header.token : '');
   if (presented.length !== token.length || !timingSafeEqual(presented, token)) return 'bad token';
-  const { user, workdir, cmd } = header;
+  const { user, workdir, cmd, env } = header;
+  // Upstream docker-proxy.mjs: only bot users may pass an environment (since nod-v0.10.12), and only these five variables.
+  const emptyEnv = env === undefined || env === null || (Array.isArray(env) && !env.length);
+  if (user !== undefined && !/^[1-9]\d{5,9}:1003$/.test(String(user)) && !emptyEnv) return 'environment not allowed';
   if (!Array.isArray(cmd) || !cmd.length || cmd.some((p) => typeof p !== 'string' || p.includes('\0')))
     return 'bad command';
   if (mode === 'browser') {
-    if (user !== 'node' || (workdir !== undefined && workdir !== '')) return 'browser runs as node only';
+    if (user !== 'node' || !emptyEnv || (workdir !== undefined && workdir !== '')) return 'browser runs as node only';
     // Since nod-v0.10.0 the server also starts one persistent bridge (docker-proxy.mjs allows `--multiplex`).
     const shape = JSON.stringify(cmd);
     const multiplex = shape === JSON.stringify(['node', '/app/bridge.mjs', '--multiplex']);
@@ -69,6 +90,7 @@ function authorize(header) {
     };
   }
   if (user === 'node') {
+    if (!emptyEnv) return 'environment not allowed';
     // Since nod-v0.8.3 the server also runs a process-stop check as node in /var/tmp (docker-proxy.mjs).
     if (workdir === '/var/tmp')
       return { file: cmd[0], args: cmd.slice(1), uid: NODE_UID, gid: NODE_GID, cwd: '/var/tmp', home: '/home/node' };
@@ -76,8 +98,17 @@ function authorize(header) {
     const cwd = join(workspaceRoot, workdir.slice('/workspace/'.length));
     return { file: cmd[0], args: cmd.slice(1), uid: NODE_UID, gid: NODE_GID, cwd, home: '/home/node', create: true };
   }
+  const bot = /^([1-9]\d{5,9}):1003$/.exec(typeof user === 'string' ? user : '');
+  if (bot) {
+    const uid = Number(bot[1]);
+    if (!Number.isSafeInteger(uid) || uid < 100_000 || uid > 1_000_000_000) return 'bad bot user';
+    const botEnv = botEnvironment(env, workdir);
+    if (!botEnv) return 'bad bot environment';
+    const cwd = workdir === '/var/tmp' ? workdir : join(workspaceRoot, workdir.slice('/workspace/'.length));
+    return { file: cmd[0], args: cmd.slice(1), uid, gid: 1003, cwd, home: botEnv.HOME, env: botEnv };
+  }
   const connected = /^([2-5]\d{4}):1002$/.exec(typeof user === 'string' ? user : '');
-  if (!connected || workdir !== '/var/tmp') return 'connected CLIs run in /var/tmp as their own user';
+  if (!connected || !emptyEnv || workdir !== '/var/tmp') return 'connected CLIs run in /var/tmp as their own user';
   return { file: cmd[0], args: cmd.slice(1), uid: Number(connected[1]), gid: 1002, cwd: '/var/tmp', home: '/' };
 }
 
@@ -132,7 +163,7 @@ const server = net.createServer({ allowHalfOpen: true }, (socket) => {
       }
       child = spawn(plan.file, plan.args, {
         cwd: plan.cwd,
-        env: { ...baseEnv, HOME: plan.home, HOSTNAME: `nod-${mode}` },
+        env: { ...baseEnv, ...(plan.env ?? {}), HOME: plan.home, HOSTNAME: `nod-${mode}` },
         ...(root ? { uid: plan.uid, gid: plan.gid } : {}),
         detached: true,
         stdio: ['pipe', 'pipe', 'pipe'],

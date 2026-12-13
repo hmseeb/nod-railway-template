@@ -213,3 +213,59 @@ test('an unreachable relay fails fast with a nonzero exit', async () => {
   assert.notEqual(r.code, 0);
   assert.match(r.stderr, /relay/i);
 });
+
+// Bot chats (nod-v0.10.12): src/providers/docker/command.ts launcher() + botEnvironment(); allow rule is
+// docker-proxy.mjs allowedBotEnv. The agent runs unprivileged in tests, so assert the command and env, not the uid.
+const bot = '1f2e3d4c-5b6a-4978-8695-a4b3c2d1e0f9';
+const botHome = `/workspace/${thread}/bots/${bot}/.home`;
+const botEnv = (home = botHome) => [
+  `HOME=${home}`,
+  `NPM_CONFIG_PREFIX=${home}/.local`,
+  `PIPX_HOME=${home}/.local/pipx`,
+  `PIPX_BIN_DIR=${home}/.local/bin`,
+  `PATH=${home}/.local/bin:/opt/nod-artifacts/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
+];
+const botArgs = ({ user = '100123:1003', env = botEnv(), workdir = `/workspace/${thread}`, cmd = ['/usr/bin/env'] } = {}) => [
+  'exec', '-i', '--user', user, ...env.flatMap((v) => ['--env', v]), '--workdir', workdir, 'nod-workspace', ...cmd,
+];
+
+test('bot exec passes the five allowed variables to the command', async () => {
+  mkdirSync(join(workspaceRoot, thread), { recursive: true });
+  const r = await docker(botArgs());
+  assert.equal(r.code, 0, r.stderr);
+  const out = r.stdout.toString();
+  assert.match(out, new RegExp(`^HOME=${botHome}$`, 'm'));
+  assert.match(out, new RegExp(`^PIPX_HOME=${botHome}/.local/pipx$`, 'm'));
+  assert.match(out, new RegExp(`^PATH=${botHome}/.local/bin:/opt/nod-artifacts/bin:`, 'm'));
+  assert.doesNotMatch(out, /NOD_RELAY/);
+});
+
+test('bot exec is refused for a different env, a bad uid or a foreign workdir', async () => {
+  const wrong = botEnv();
+  wrong[4] = 'PATH=/tmp/evil:/usr/bin';
+  for (const args of [
+    botArgs({ env: wrong }),
+    botArgs({ env: botEnv().slice(0, 4) }),
+    botArgs({ env: [...botEnv(), 'LD_PRELOAD=/tmp/x.so'] }),
+    botArgs({ user: '999:1003' }),
+    botArgs({ user: '100123:1002' }),
+    botArgs({ workdir: '/etc' }),
+    botArgs({ workdir: `/workspace/${'0'.repeat(8)}-0000-0000-0000-${'0'.repeat(12)}` }),
+  ]) {
+    const r = await docker(args);
+    assert.notEqual(r.code, 0, args.join(' '));
+    assert.equal(r.stdout.length, 0, args.join(' '));
+  }
+});
+
+test('an environment is refused for node, the browser and connected CLIs', async () => {
+  for (const args of [
+    ['exec', '-i', '--user', 'node', '--env', 'A=1', '--workdir', `/workspace/${thread}`, 'nod-workspace', '/usr/bin/env'],
+    ['exec', '-i', '--user', '20001:1002', '--env', 'A=1', '--workdir', '/var/tmp', 'nod-workspace', '/usr/bin/env'],
+    ['exec', '-i', '--user', 'node', '--env', 'A=1', 'nod-browser', 'node', '/app/bridge.mjs'],
+  ]) {
+    const r = await docker(args, { input: 'x' });
+    assert.notEqual(r.code, 0, args.join(' '));
+    assert.equal(r.stdout.length, 0);
+  }
+});

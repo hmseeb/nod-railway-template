@@ -5,6 +5,7 @@
 // and src/providers/container-browser/index.ts):
 //   docker exec -i --user U --workdir W nod-workspace /usr/bin/python3 -I -u -c ...
 //   docker exec -i --user node nod-browser node /app/bridge.mjs [--multiplex]   (--multiplex since 0.10.0)
+//   docker exec -i --user UID:1003 --env K=V (x5) --workdir W nod-workspace ...  (bot chats, since 0.10.12)
 // This shim forwards exactly that shape to nod-relay-agent on the matching Railway
 // service and reproduces docker's stdio and exit code. Anything else exits 125.
 // Config comes from $DOCKER_CONFIG/nod-relay.json, because Nod passes the child only
@@ -22,12 +23,15 @@ const argv = process.argv.slice(2);
 if (argv[0] !== 'exec') fail(`only "docker exec" is supported, got "${argv[0] ?? ''}"`);
 let user = 'root';
 let workdir;
+const env = [];
 let i = 1;
 for (; i < argv.length; i++) {
   const a = argv[i];
   if (a === '-i' || a === '--interactive') continue;
   if (a === '-u' || a === '--user') user = argv[++i];
   else if (a === '-w' || a === '--workdir') workdir = argv[++i];
+  else if (a === '-e' || a === '--env') env.push(argv[++i]);
+  else if (a.startsWith('--env=')) env.push(a.slice(6));
   else if (a.startsWith('--user=')) user = a.slice(7);
   else if (a.startsWith('--workdir=')) workdir = a.slice(10);
   else if (a.startsWith('-')) fail(`unsupported flag ${a}`);
@@ -69,7 +73,7 @@ function connect() {
 
 function run(socket) {
   socket.setKeepAlive(true, 15_000);
-  socket.write(JSON.stringify({ token: config.token, user, workdir, cmd }) + '\n');
+  socket.write(JSON.stringify({ token: config.token, user, workdir, ...(env.length ? { env } : {}), cmd }) + '\n');
   process.stdin.pipe(socket, { end: true });
   let buffered = Buffer.alloc(0);
   let exitCode;
