@@ -1,6 +1,6 @@
 # Deploy and Host Nod on Railway
 
-Nod is an open-source personal agent from n8n labs. It has its own Linux workspace and its own Chromium browser. It can chase unpaid invoices, write call briefs from your email and calendar, watch a pricing page and tell you when it changes, cancel trials, and file paperwork. It asks before it sends anything or acts for you. It remembers what you tell it, and you can see and edit every note.
+Nod is an open-source personal agent from n8n labs. It has its own Linux workspace and its own Chromium browser. It can chase unpaid invoices, write call briefs from your email and calendar, watch a pricing page and tell you when it changes, cancel trials, and file paperwork. It asks before it sends anything or acts for you. It remembers what you tell it, and you can see and edit every note. You can run several Nods, each with its own chat, tasks and schedules; they share one memory and can read each other's notes.
 
 ## About Hosting Nod
 
@@ -11,7 +11,7 @@ Nod's own self-host setup uses Docker Compose. The server controls its workspace
 - **Browser**: Chromium under a virtual display. Sites the agent signs in to stay signed in.
 - **Postgres**: conversations, tasks, memory and the encrypted Vault
 
-The images are built from Nod's own Dockerfiles at a pinned release (0.10.15), so a redeploy never pulls a surprise upgrade. Access, Vault and relay secrets are generated for you at deploy time.
+The images are built from Nod's own Dockerfiles at a pinned release (0.11.1), so a redeploy never pulls a surprise upgrade. Access, Vault and relay secrets are generated for you at deploy time.
 
 ## Common Use Cases
 

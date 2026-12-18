@@ -1,6 +1,6 @@
 # Nod on Railway
 
-Railway template for [Nod](https://github.com/n8n-io/nod) 0.10.15, the personal agent from n8n labs. It has its own Linux workspace and Chromium.
+Railway template for [Nod](https://github.com/n8n-io/nod) 0.11.1, the personal agent from n8n labs. It has its own Linux workspace and Chromium, and can run several Nods with shared memory, each with its own chat, tasks and schedules.
 
 [![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/nod)
 
