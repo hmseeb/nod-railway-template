@@ -7,9 +7,9 @@
   "services": {
     "3ca73c6f-8575-4964-acaa-36442bdb0e22": {
       "name": "Nod",
-      "icon": "https://raw.githubusercontent.com/n8n-io/nod/nod-v0.10.15/public/nod-logo.png",
+      "icon": "https://raw.githubusercontent.com/n8n-io/nod/nod-v0.11.1/public/nod-logo.png",
       "source": {
-        "image": "ghcr.io/hmseeb/nod-railway-server:0.10.15"
+        "image": "ghcr.io/hmseeb/nod-railway-server:0.11.1"
       },
       "deploy": {
         "restartPolicyType": "ON_FAILURE",
@@ -82,7 +82,7 @@
       "name": "Workspace",
       "icon": "https://cdn.simpleicons.org/linux",
       "source": {
-        "image": "ghcr.io/hmseeb/nod-railway-workspace:0.10.15"
+        "image": "ghcr.io/hmseeb/nod-railway-workspace:0.11.1"
       },
       "deploy": {
         "restartPolicyType": "ALWAYS"
@@ -145,7 +145,7 @@
       "name": "Browser",
       "icon": "https://cdn.simpleicons.org/googlechrome",
       "source": {
-        "image": "ghcr.io/hmseeb/nod-railway-browser:0.10.15"
+        "image": "ghcr.io/hmseeb/nod-railway-browser:0.11.1"
       },
       "deploy": {
         "restartPolicyType": "ALWAYS"
