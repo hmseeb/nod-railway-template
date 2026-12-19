@@ -1,0 +1,171 @@
+{
+  "template": {
+    "id": "cb5f9c7e-e6ac-473d-8612-8982b363da3d",
+    "code": "nod-n8n-labs",
+    "name": "Nod (n8n labs)"
+  },
+  "services": {
+    "3ca73c6f-8575-4964-acaa-36442bdb0e22": {
+      "name": "Nod",
+      "icon": "https://raw.githubusercontent.com/n8n-io/nod/nod-v0.10.15/public/nod-logo.png",
+      "source": {
+        "image": "ghcr.io/hmseeb/nod-railway-server:0.10.15"
+      },
+      "deploy": {
+        "restartPolicyType": "ON_FAILURE",
+        "restartPolicyMaxRetries": 10
+      },
+      "variables": {
+        "PORT": {
+          "isOptional": false,
+          "defaultValue": "4310"
+        },
+        "NOD_HOST": {
+          "isOptional": false,
+          "defaultValue": "::"
+        },
+        "DATABASE_URL": {
+          "isOptional": false,
+          "defaultValue": "${{Postgres.DATABASE_URL}}"
+        },
+        "NOD_AUTH_TOKEN": {
+          "isOptional": false,
+          "defaultValue": "${{secret(64, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}"
+        },
+        "NOD_PUBLIC_URL": {
+          "isOptional": false,
+          "defaultValue": "https://${{RAILWAY_PUBLIC_DOMAIN}}"
+        },
+        "NOD_VAULT_SEED": {
+          "isOptional": false,
+          "defaultValue": "${{secret(64)}}"
+        },
+        "NOD_RELAY_TOKEN": {
+          "isOptional": false,
+          "defaultValue": "${{secret(64)}}"
+        },
+        "BROWSER_CONTAINER": {
+          "isOptional": false,
+          "defaultValue": "nod-browser"
+        },
+        "NOD_BROWSER_RELAY": {
+          "isOptional": false,
+          "defaultValue": "${{Browser.RAILWAY_PRIVATE_DOMAIN}}:7070"
+        },
+        "NOD_WORKSPACE_RELAY": {
+          "isOptional": false,
+          "defaultValue": "${{Workspace.RAILWAY_PRIVATE_DOMAIN}}:7070"
+        },
+        "WORKSPACE_CONTAINER": {
+          "isOptional": false,
+          "defaultValue": "nod-workspace"
+        },
+        "NOD_ANALYTICS_ENABLED": {
+          "isOptional": false,
+          "defaultValue": "false"
+        }
+      },
+      "networking": {
+        "serviceDomains": {
+          "<hasDomain>:4310": {
+            "port": 4310
+          }
+        }
+      },
+      "volumeMounts": {
+        "347ea18c-d4a3-4fba-8430-13f4aa7ce6ba": {
+          "mountPath": "/var/lib/nod"
+        }
+      }
+    },
+    "b40f8af2-5c84-4458-ade4-0601808fb906": {
+      "name": "Workspace",
+      "icon": "https://cdn.simpleicons.org/linux",
+      "source": {
+        "image": "ghcr.io/hmseeb/nod-railway-workspace:0.10.15"
+      },
+      "deploy": {
+        "restartPolicyType": "ALWAYS"
+      },
+      "variables": {
+        "NOD_RELAY_PORT": {
+          "isOptional": false,
+          "defaultValue": "7070"
+        },
+        "NOD_RELAY_TOKEN": {
+          "isOptional": false,
+          "defaultValue": "${{Nod.NOD_RELAY_TOKEN}}"
+        }
+      },
+      "volumeMounts": {
+        "0c03368b-5c71-47b0-8f5c-de3129732a08": {
+          "mountPath": "/workspace"
+        }
+      }
+    },
+    "e90ba408-b646-4776-9354-e87c9680abc5": {
+      "name": "Postgres",
+      "icon": "https://cdn.simpleicons.org/postgresql",
+      "source": {
+        "image": "ghcr.io/railwayapp-templates/postgres-ssl:17"
+      },
+      "deploy": {
+        "startCommand": "/usr/bin/tini -g -- /usr/local/bin/wrapper.sh postgres -p 5432 -c listen_addresses=*",
+        "restartPolicyType": "ALWAYS"
+      },
+      "variables": {
+        "PGDATA": {
+          "isOptional": false,
+          "defaultValue": "/var/lib/postgresql/data/pgdata"
+        },
+        "POSTGRES_DB": {
+          "isOptional": false,
+          "defaultValue": "nod"
+        },
+        "DATABASE_URL": {
+          "isOptional": false,
+          "defaultValue": "postgresql://${{POSTGRES_USER}}:${{POSTGRES_PASSWORD}}@${{RAILWAY_PRIVATE_DOMAIN}}:5432/${{POSTGRES_DB}}"
+        },
+        "POSTGRES_USER": {
+          "isOptional": false,
+          "defaultValue": "nod"
+        },
+        "POSTGRES_PASSWORD": {
+          "isOptional": false,
+          "defaultValue": "${{secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}"
+        }
+      },
+      "volumeMounts": {
+        "663e4af0-cedc-424f-ad54-a6493eeba520": {
+          "mountPath": "/var/lib/postgresql/data"
+        }
+      }
+    },
+    "e92950c3-0441-49e9-9dcc-8d88692ee952": {
+      "name": "Browser",
+      "icon": "https://cdn.simpleicons.org/googlechrome",
+      "source": {
+        "image": "ghcr.io/hmseeb/nod-railway-browser:0.10.15"
+      },
+      "deploy": {
+        "restartPolicyType": "ALWAYS"
+      },
+      "variables": {
+        "NOD_RELAY_PORT": {
+          "isOptional": false,
+          "defaultValue": "7070"
+        },
+        "NOD_RELAY_TOKEN": {
+          "isOptional": false,
+          "defaultValue": "${{Nod.NOD_RELAY_TOKEN}}"
+        }
+      },
+      "volumeMounts": {
+        "aa7aba3f-f8ca-492a-aaf9-b3d9c8617281": {
+          "mountPath": "/data"
+        }
+      }
+    }
+  },
+  "buckets": {}
+}

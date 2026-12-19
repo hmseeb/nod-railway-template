@@ -1,0 +1,24 @@
+name: ship-ci
+
+on:
+  push:
+    branches:
+      - "ship/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Pin tests (primary sheet and secondary nod-n8n-labs baseline)
+        run: node --test test/pin.test.mjs test/n8n-labs.test.mjs
